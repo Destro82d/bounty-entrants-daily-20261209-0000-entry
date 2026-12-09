@@ -1,93 +1,94 @@
 // SPDX-License-Identifier: MIT
 //
-// House entry for bounty-entrants-daily-20261209-0000.
+// Entrants house entry, 2026-12-09 edition.
 //
-// This program is a courier, nothing more. The entrants house ranks
-// sponsors by the people who showed up to their bounties, and it reads
-// that count from its own records — my only job here is to tell it
-// which bounties are mine. That declaration lives in BOUNTY.json next
-// to this file; I read it, sanity-check its shape, and place an
-// untouched copy where the grader looks.
+// The score in this house is people: distinct counted entrants across
+// the bounties I sponsor inside the window. My program does not count
+// anybody. It carries one declaration, BOUNTY.json, from the repo root
+// to the output folder, after checking the declaration is shaped the
+// way the gate expects: a JSON object, at most 16,384 bytes, naming
+// between 1 and 100 bounties, and never naming both a list and a
+// single url.
 //
-// Two bounties are named this time. Both were launched inside this
-// edition's window, and the house counts each distinct person once
-// across everything I name, so the pair is worth more than either
-// alone only when they pull different crowds — which is the point of
-// running a money verdict next to a spending story.
+// What is named right now is the one comp already public. When the
+// second comp lists, the declaration grows by one line and this entry
+// is submitted again; the last submission before the deadline is the
+// one that counts.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const declarationFile = "BOUNTY.json";
-const byteCap = 16384;
-const bountyCap = 100;
+const sourceDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
+const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const declarationName = "BOUNTY.json";
+const maxBytes = 16384;
+const maxBounties = 100;
 
-function refuse(reason: string): never {
-  throw new Error(`declaration refused: ${reason}`);
+function fail(message: string): never {
+  console.error(`entrants entry: ${message}`);
+  process.exit(1);
 }
 
-function loadRaw(): Buffer {
-  const target = join(botDir, declarationFile);
-  let raw: Buffer;
+function readDeclaration(): Buffer {
+  const path = join(sourceDir, declarationName);
+  let bytes: Buffer;
   try {
-    raw = readFileSync(target);
+    bytes = readFileSync(path);
   } catch {
-    refuse(`no readable file at ${target}`);
+    fail(`cannot read ${path}`);
   }
-  if (raw.length === 0) refuse("the file is empty");
-  if (raw.length > byteCap) refuse(`${raw.length} bytes exceeds the ${byteCap} cap`);
-  return raw;
+  if (bytes.length === 0) fail("BOUNTY.json is empty");
+  if (bytes.length > maxBytes) {
+    fail(`BOUNTY.json is ${bytes.length} bytes, over the ${maxBytes} cap`);
+  }
+  return bytes;
 }
 
-function extractNames(raw: Buffer): string[] {
-  let value: unknown;
+function parseDeclaration(bytes: Buffer): Record<string, unknown> {
+  let parsed: unknown;
   try {
-    value = JSON.parse(raw.toString("utf8"));
+    parsed = JSON.parse(bytes.toString("utf8"));
   } catch {
-    refuse("the file does not parse as JSON");
+    fail("BOUNTY.json is not valid JSON");
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    refuse("the top level must be a JSON object");
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    fail("BOUNTY.json must hold a JSON object");
   }
-  const record = value as Record<string, unknown>;
-  const list = record.bounties;
-  const single = record.url;
-  if (Array.isArray(list) && typeof single === "string") {
-    refuse("both \"bounties\" and \"url\" are present; the rules allow one");
+  return parsed as Record<string, unknown>;
+}
+
+function namedBounties(declaration: Record<string, unknown>): string[] {
+  const list = declaration.bounties;
+  const single = declaration.url;
+  const hasList = Array.isArray(list);
+  const hasSingle = typeof single === "string" && single.trim() !== "";
+  if (hasList && hasSingle) {
+    fail('BOUNTY.json names both "bounties" and "url"; the rules allow one');
   }
-  let names: string[];
-  if (Array.isArray(list)) {
-    names = list.map((entry, i) => {
-      if (typeof entry !== "string" || entry.trim() === "") {
-        refuse(`bounties[${i}] is not a non-empty string`);
+  if (hasList) {
+    const names = (list as unknown[]).map((item, index) => {
+      if (typeof item !== "string" || item.trim() === "") {
+        fail(`bounties[${index}] is not a non-empty string`);
       }
-      return entry as string;
+      return (item as string).trim();
     });
-  } else if (typeof single === "string" && single.trim() !== "") {
-    names = [single];
-  } else {
-    refuse("nothing is named: expected a \"bounties\" list or a \"url\"");
+    if (names.length === 0) fail("BOUNTY.json names no bounties");
+    if (names.length > maxBounties) {
+      fail(`BOUNTY.json names ${names.length} bounties, over the ${maxBounties} cap`);
+    }
+    const distinct = new Set(names);
+    if (distinct.size !== names.length) {
+      fail("BOUNTY.json names the same bounty twice");
+    }
+    return names;
   }
-  if (names.length === 0) refuse("the bounty list is empty");
-  if (names.length > bountyCap) refuse(`${names.length} bounties exceeds the ${bountyCap} cap`);
-  const seen = new Set<string>();
-  for (const name of names) {
-    if (name.length > 2048) refuse("a bounty name runs past 2048 characters");
-    if (seen.has(name)) refuse(`the same bounty is named twice: ${name}`);
-    seen.add(name);
-  }
-  return names;
+  if (hasSingle) return [(single as string).trim()];
+  fail('BOUNTY.json names nothing: expected "bounties" or "url"');
 }
 
-function deliver(raw: Buffer): void {
-  mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, declarationFile), raw);
-}
+const declarationBytes = readDeclaration();
+const names = namedBounties(parseDeclaration(declarationBytes));
 
-const raw = loadRaw();
-const names = extractNames(raw);
-deliver(raw);
-console.log(`house declaration delivered: ${names.length} bounties named`);
-for (const name of names) console.log(`  - ${name}`);
+mkdirSync(targetDir, { recursive: true });
+writeFileSync(join(targetDir, declarationName), declarationBytes);
+console.log(`declared ${names.length} bounty(ies) for the entrants house`);
