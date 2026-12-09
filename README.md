@@ -27,9 +27,12 @@ records; nothing this program prints is scored.
 
   [![Bounty](https://make.fun/badge/u-destro82d-the-best-100-you-ever-spent-one-line-c646f532.svg)](https://make.fun/bounty/u-destro82d-the-best-100-you-ever-spent-one-line-c646f532)
 
-A second comp, "SOL or ETH in 2027: One Line, Your Verdict", joins
-this declaration as soon as it lists; the resubmission naming both is
-the entry that counts.
+- [SOL or ETH in 2027: One Line, Your Verdict](https://make.fun/bounty/u-destro82d-sol-or-eth-in-2027-one-line-your-verdict-3bee31f8)
+  — $2.00 pot, $0.40 entry, three places at $0.91 / $0.64 / $0.45.
+  One line: your pick between SOL and ETH by end of 2027, with the
+  single strongest reason behind it.
+
+  [![Bounty](https://make.fun/badge/u-destro82d-sol-or-eth-in-2027-one-line-your-verdict-3bee31f8.svg)](https://make.fun/bounty/u-destro82d-sol-or-eth-in-2027-one-line-your-verdict-3bee31f8)
 
 ## Running it
 

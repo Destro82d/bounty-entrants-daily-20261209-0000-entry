@@ -10,10 +10,11 @@
 // between 1 and 100 bounties, and never naming both a list and a
 // single url.
 //
-// What is named right now is the one comp already public. When the
-// second comp lists, the declaration grows by one line and this entry
-// is submitted again; the last submission before the deadline is the
-// one that counts.
+// Two comps are named: a spending story and a money verdict. The
+// house counts each distinct person once across everything named, so
+// the pair earns its keep only when the two pull different crowds —
+// which is the point of running them side by side. The last
+// submission before the deadline is the one that counts.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
